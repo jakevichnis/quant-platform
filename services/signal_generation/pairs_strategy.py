@@ -36,10 +36,19 @@ class PairsStrategy(Strategy):
         self.history_b = []         # rolling prices for B
         self.position = None        # None, "SHORT_SPREAD", or "LONG_SPREAD"
         self.trade_id = None        # id shared by both legs of the CURRENT trade
+        self.fresh = set()          # symbols that updated since the last history row
 
     def on_tick(self, tick):
         # 1. Remember the newest price for whichever symbol this tick is about.
         self.last[tick.symbol] = tick.last
+        self.fresh.add(tick.symbol)             # mark this symbol as updated
+        
+        if self.symbol_a not in self.last or self.symbol_b not in self.last:
+            return []
+
+        if len(self.fresh) < 2:                 # wait until BOTH have a new price
+            return []
+        self.fresh.clear()                      # start the next row fresh
 
         # 2. Can't compute a spread until we've seen both symbols at least once.
         if self.symbol_a not in self.last or self.symbol_b not in self.last:

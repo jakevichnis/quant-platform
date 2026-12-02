@@ -139,3 +139,12 @@ def test_no_new_trade_when_pair_is_not_real(monkeypatch):
     s.on_tick(make_tick("PEP", float(pep[-1])))
     assert s.on_tick(make_tick("KO", float(ko[-1]) + 20)) == []
     assert s.position is None
+
+
+def test_history_gets_one_row_per_pair_of_updates():
+    s = PairsStrategy("KO", "PEP")
+    s.on_tick(make_tick("KO", 60.0))
+    s.on_tick(make_tick("KO", 61.0))      # KO updated twice, PEP not yet: no new row
+    s.on_tick(make_tick("PEP", 168.0))    # now both are fresh: exactly one row
+    assert s.history_a == [61.0]
+    assert s.history_b == [168.0]
